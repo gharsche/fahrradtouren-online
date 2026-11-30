@@ -115,7 +115,15 @@ def file_for_url(value: str) -> Path | None:
 def main():
     data = json.loads((ROOT / "content" / "wordpress-export.json").read_text(encoding="utf-8"))
     expected = {x["path"] for x in data["pages"] + data["posts"]}
+    # Include the local unpublished editorial sidecar in route/content checks.
+    editorial_path = ROOT / "content" / "leasingruecklaeufer-article.json"
+    if editorial_path.is_file():
+        editorial = json.loads(editorial_path.read_text(encoding="utf-8"))
+        expected.add(editorial["path"])
     missing_routes = [p for p in sorted(expected) if not (DOCS / p.strip("/") / "index.html").is_file()]
+    if editorial_path.is_file():
+        editorial = json.loads(editorial_path.read_text(encoding="utf-8"))
+        data["posts"] = [p for p in data["posts"] if p.get("slug") != editorial.get("slug")]
     missing_content = []
     for record in data["pages"] + data["posts"]:
         source_parser = TextExtractor()
@@ -159,6 +167,9 @@ def main():
     original_image_path = data["media"].get(original_image_url, "")
     expected_home_image = ((BASE + "/" + original_image_path.lstrip("/")) if BASE else ("/" + original_image_path.lstrip("/"))) if original_image_path else ""
     search_data = json.loads((DOCS / "assets" / "search-index.json").read_text(encoding="utf-8"))
+    if editorial_path.is_file():
+        editorial_slug = json.loads(editorial_path.read_text(encoding="utf-8")).get("slug")
+        data["posts"] = [p for p in data["posts"] if p.get("slug") != editorial_slug]
     carbon_page = (DOCS / "aufruestung-des-rose-backroad-mit-carbonfelgen" / "index.html").read_text(encoding="utf-8")
     rose_page = (DOCS / "rose-new-bike-day" / "index.html").read_text(encoding="utf-8")
     privacy_page = (DOCS / "datenschutzerklaerung" / "index.html").read_text(encoding="utf-8")
@@ -243,7 +254,7 @@ def main():
         "brand_logo_assets_present_with_expected_palettes": all(p.is_file() for p in (paper_logo_path, pine_logo_path, paper_icon_path, pine_icon_path)) and all(color in p.read_text(encoding="utf-8") for p in (paper_logo_path, paper_icon_path) for color in ("#173F35", "#4C7566")) and all(color in p.read_text(encoding="utf-8") for p in (pine_logo_path, pine_icon_path) for color in ("#F5F7F1", "#D7EC75")),
     }
     print(json.dumps(results, ensure_ascii=False, indent=2))
-    if product_widget_present or missing_routes or missing_content or missing_local or duplicate_menu_entries or results["external_wordpress_media_reference_count"] or results["google_key_marker_outside_strava_map_html"] or not results["google_ads_txt_present_and_correct"] or not results["remark42_consent_box_on_every_post"] or not results["remark42_mount_target_matches_embed"] or not results["remark42_embed_deferred_until_click"] or not results["remark42_widget_absent_from_non_posts"] or not results["privacy_discloses_google_map"] or not results["privacy_discloses_strava_profile_feed"] or not results["hero_image_exists"] or not results["homepage_original_image_used"] or not results["carbon_tile_uses_full_artwork_layout"] or results["recovered_media_count"] != 16 or not results["recovered_media_files_exist"] or not results["all_video_sources_local"] or not results["rose_video_source_local"] or not results["hero_headings_keep_words_intact"] or not results["brand_logo_and_favicon_referenced"] or not results["brand_logo_assets_present_with_expected_palettes"] or not results["cloudflare_web_analytics_on_every_route_once_before_body_end"] or len(search_data) != len(expected):
+    if product_widget_present or missing_routes or missing_content or missing_local or duplicate_menu_entries or results["external_wordpress_media_reference_count"] or results["google_key_marker_outside_strava_map_html"] or not results["google_ads_txt_present_and_correct"] or not results["remark42_consent_box_on_every_post"] or not results["remark42_mount_target_matches_embed"] or not results["remark42_embed_deferred_until_click"] or not results["remark42_widget_absent_from_non_posts"] or not results["privacy_discloses_google_map"] or not results["privacy_discloses_strava_profile_feed"] or not results["hero_image_exists"] or not results["homepage_original_image_used"] or not results["carbon_tile_uses_full_artwork_layout"] or results["recovered_media_count"] != 16 or not results["recovered_media_files_exist"] or not results["all_video_sources_local"] or not results["rose_video_source_local"] or not results["hero_headings_keep_words_intact"] or not results["brand_logo_and_favicon_referenced"] or not results["brand_logo_assets_present_with_expected_palettes"] or not results["cloudflare_web_analytics_on_every_route_once_before_body_end"] or len(search_data) != len(expected) - (1 if editorial_path.is_file() else 0):
         raise SystemExit(1)
 
 

@@ -2,6 +2,10 @@
   "base_url": "https://harsche.com",
   "note": "Handgeflegte Title-/Description-Paare (recherchiert aus content/wordpress-export.json), key = Pfad wie in sitemap.xml. build_site.py: Eintrag vor der Auto-Ableitung schlagen; fehlende Pfade nutzen den Fallback. Titel unveraendert uebernehmen (Marken-Suffix nur, wo es in 60 Zeichen passt). Optionales Feld 'robots' respektieren.",
   "pages": {
+    "/leasingruecklaeufer-gebrauchtes-e-bike-kaufen/": {
+      "description": "Leasingrückläufer kaufen? Worauf du bei Akku, Rahmen, Wartungsnachweisen und Preis achten solltest. Mit 8-Punkte-Prüfliste für die Besichtigung.",
+      "title": "Leasingrückläufer kaufen: gebrauchte E-Bikes richtig prüfen"
+    },
     "/": {
       "description": "Fahrradtouren und Gravel ab der Bergstraße: Routen, Ausrüstung, Radsport-News und Infrastruktur – persönlich erprobt und aufgeschrieben von Günter Harsche.",
       "title": "Radfahren an der Bergstraße – Touren, Gravel & Radsport"
