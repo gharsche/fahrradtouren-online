@@ -797,21 +797,18 @@ def build(data: dict):
     for record in pages + posts:
         write_route(record["path"], render_page(record, data, pages_by_path))
 
-    # Keep the approved pre-publication article out of feeds, archives and sitemap until release approval.
+    # The article is publication-approved; include it in feeds, search, archives and sitemap.
     if article_record:
         article_route = DOCS / article_record["path"].strip("/") / "index.html"
         generated_article = article_route.read_text(encoding="utf-8")
         generated_article = re.sub(r'<meta name="robots" content="[^"]*">', '', generated_article)
-        generated_article = generated_article.replace('<link rel="canonical"', '<meta name="robots" content="noindex, nofollow"><link rel="canonical"', 1)
         article_route.write_text(generated_article, encoding="utf-8")
-
-    feed_posts = [p for p in posts if not article_record or p.get("slug") != article_record.get("slug")]
-    page_count = max(1, (len(feed_posts) + 9) // 10)
+    page_count = max(1, (len(posts) + 9) // 10)
     for n in range(1, page_count + 1):
         route = "/" if n == 1 else f"/page/{n}/"
-        write_route(route, render_listing("Radfahren an der Bergstraße", feed_posts, data, route, n, base_route="/"))
+        write_route(route, render_listing("Radfahren an der Bergstraße", posts, data, route, n, base_route="/"))
 
-    by_category, by_month = make_archive_records(feed_posts)
+    by_category, by_month = make_archive_records(posts)
     for category in data["categories"]:
         group = by_category.get(category["slug"], [])
         title = category["name"]
@@ -828,10 +825,10 @@ def build(data: dict):
         write_route(route, render_listing(title, group, data, route))
 
     write_route("/search/", render_search(data))
-    searchable_records = [{"title":p["title"],"path":p["path"],"text":clean_text(p.get("excerpt_html", "")) or clean_text(p.get("content_html", ""))} for p in pages + feed_posts]
+    searchable_records = [{"title":p["title"],"path":p["path"],"text":clean_text(p.get("excerpt_html", "")) or clean_text(p.get("content_html", ""))} for p in pages + posts]
     (DOCS / "assets" / "search-index.json").write_text(json.dumps(searchable_records, ensure_ascii=False), encoding="utf-8")
 
-    routes = {p["path"] for p in pages + feed_posts} | {"/"}
+    routes = {p["path"] for p in pages + posts} | {"/"}
     routes |= {"/page/2/", "/page/3/"} if page_count >= 3 else set()
     routes |= {"/category/" + c["slug"] + "/" for c in data["categories"]}
     routes |= {"/"+m[:4]+"/"+m[5:7]+"/" for m in by_month}
