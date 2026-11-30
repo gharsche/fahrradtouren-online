@@ -687,7 +687,8 @@ def post_rows(posts: list[dict], data: dict) -> str:
     blocks = []
     for index, post in enumerate(posts):
         image_url = (post.get("featured_image") or {}).get("url", "")
-        image = local_asset(data["media"].get(image_url))
+        image_path = data["media"].get(image_url, "")
+        image = local_asset(image_path) if image_path else ""
         categories = post.get("categories") or []
         category = f'<a href="{site_url("/category/"+categories[0]["slug"]+"/")}">{esc(categories[0]["name"])}</a>' if categories else ""
         date = post.get("date", "")
@@ -697,7 +698,7 @@ def post_rows(posts: list[dict], data: dict) -> str:
             date = date[:10]
         meta = " · ".join(x for x in [esc(post.get("author", "")), esc(date), category] if x)
         excerpt = listing_excerpt(post, data["media"])
-        if index == 0 and image:
+        if index == 0 and image and post.get("slug") != "leasingruecklaeufer-gebrauchtes-e-bike-kaufen":
             blocks.append(f'<article class="post-feature"><img src="{esc(image)}" alt="{esc((post.get("featured_image") or {}).get("alt", ""))}" loading="lazy"><div class="post-feature-copy"><div class="post-meta">{meta}</div><h2><a href="{site_url(post["path"])}">{esc(post["title"])}</a></h2><div class="post-excerpt">{excerpt}</div><a class="read-more" href="{site_url(post["path"])}">Weiterlesen</a></div></article>')
         else:
             img_html = f'<a href="{site_url(post["path"])}"><img src="{esc(image)}" alt="{esc((post.get("featured_image") or {}).get("alt", ""))}" loading="lazy"></a>' if image else ""
@@ -792,6 +793,10 @@ def build(data: dict):
     article_record = None
     if article_path.is_file():
         article_record = json.loads(article_path.read_text(encoding="utf-8"))
+        image_url = (article_record.get("featured_image") or {}).get("url", "")
+        local_image = ROOT / "docs" / "assets" / "wp-media" / "leasingruecklaeufer-header.webp"
+        if image_url and local_image.is_file():
+            data.setdefault("media", {})[image_url] = "assets/wp-media/leasingruecklaeufer-header.webp"
         posts = sorted([p for p in posts if p.get("slug") != article_record.get("slug")] + [article_record], key=lambda x: x.get("date", ""), reverse=True)
     pages_by_path = {p["path"]: p for p in pages}
     for record in pages + posts:
