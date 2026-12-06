@@ -13,6 +13,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+# This run is preparing an unpublished article preview.
 ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = ROOT / "content" / "wordpress-export.json"
 DOCS = ROOT / "docs"
@@ -452,7 +453,7 @@ def shell(
         f'<meta name="description" content="{esc(page_description)}">',
     ]
 
-    robots = meta_override.get("robots")
+    robots = meta_override.get("robots") or ("noindex, nofollow" if record and record.get("status") == "preview" else None)
     if robots:
         head_tags.append(f'<meta name="robots" content="{esc(robots)}">')
 
@@ -789,31 +790,40 @@ def build(data: dict):
 
     posts = sorted(data["posts"], key=lambda x: x.get("date", ""), reverse=True)
     pages = data["pages"]
-    article_path = ROOT / "content" / "leasingruecklaeufer-article.json"
-    article_record = None
-    if article_path.is_file():
-        article_record = json.loads(article_path.read_text(encoding="utf-8"))
-        image_url = (article_record.get("featured_image") or {}).get("url", "")
-        local_image = ROOT / "docs" / "assets" / "wp-media" / "leasingruecklaeufer-header.webp"
-        if image_url and local_image.is_file():
-            data.setdefault("media", {})[image_url] = "assets/wp-media/leasingruecklaeufer-header.webp"
-        posts = sorted([p for p in posts if p.get("slug") != article_record.get("slug")] + [article_record], key=lambda x: x.get("date", ""), reverse=True)
+    article_paths = sorted((ROOT / "content").glob("*-article.json"))
+    article_records = [json.loads(path.read_text(encoding="utf-8")) for path in article_paths]
+    published_article_slugs = {article.get("slug") for article in article_records if article.get("status") == "published"}
+    for article in article_records:
+        image_url = (article.get("featured_image") or {}).get("url", "")
+        if image_url:
+            local_name = Path(urlparse(image_url).path).name
+            local_image = ROOT / "docs" / "assets" / "wp-media" / local_name
+            if local_image.is_file():
+                data.setdefault("media", {})[image_url] = f"assets/wp-media/{local_name}"
+    if article_records:
+        article_slugs = {article.get("slug") for article in article_records}
+        public_posts = [p for p in posts if p.get("slug") not in article_slugs]
+        preview_articles = [article for article in article_records if article.get("status") != "published"]
+        posts = sorted(public_posts + preview_articles, key=lambda x: x.get("date", ""), reverse=True)
     pages_by_path = {p["path"]: p for p in pages}
     for record in pages + posts:
         write_route(record["path"], render_page(record, data, pages_by_path))
 
-    # The article is publication-approved; include it in feeds, search, archives and sitemap.
-    if article_record:
-        article_route = DOCS / article_record["path"].strip("/") / "index.html"
-        generated_article = article_route.read_text(encoding="utf-8")
-        generated_article = re.sub(r'<meta name="robots" content="[^"]*">', '', generated_article)
-        article_route.write_text(generated_article, encoding="utf-8")
-    page_count = max(1, (len(posts) + 9) // 10)
+    article_routes = [DOCS / article["path"].strip("/") / "index.html" for article in article_records]
+    for article in article_records:
+        article_route = DOCS / article["path"].strip("/") / "index.html"
+        if article.get("status") == "published":
+            generated_article = article_route.read_text(encoding="utf-8")
+            generated_article = re.sub(r'<meta name="robots" content="[^"]*">', '', generated_article)
+            article_route.write_text(generated_article, encoding="utf-8")
+    public_post_slugs = {p.get("slug") for p in posts if p.get("status") != "preview"}
+    public_posts = [p for p in posts if p.get("status") != "preview"]
+    page_count = max(1, (len(public_posts) + 9) // 10)
     for n in range(1, page_count + 1):
         route = "/" if n == 1 else f"/page/{n}/"
-        write_route(route, render_listing("Radfahren an der Bergstraße", posts, data, route, n, base_route="/"))
+        write_route(route, render_listing("Radfahren an der Bergstraße", public_posts, data, route, n, base_route="/"))
 
-    by_category, by_month = make_archive_records(posts)
+    by_category, by_month = make_archive_records(public_posts)
     for category in data["categories"]:
         group = by_category.get(category["slug"], [])
         title = category["name"]
@@ -828,12 +838,19 @@ def build(data: dict):
         route = f"/{month[:4]}/{month[5:7]}/"
         title = f"{month_labels.get(month[5:7], month[5:7])} {month[:4]}"
         write_route(route, render_listing(title, group, data, route))
+        if month == "2026-12":
+            draft_url = site_url("/radweg-b460-kirschhausen-wald-erlenbach/")
+            draft_link = f'<p class="preview-notice">Vorschau des geplanten Beitrags: <a href="{draft_url}">Radweg an der B460</a></p>'
+            archive_path = DOCS / route.strip("/") / "index.html"
+            archive_html = archive_path.read_text(encoding="utf-8")
+            archive_html = archive_html.replace('<section class="article">', '<section class="article">' + draft_link, 1)
+            archive_path.write_text(archive_html, encoding="utf-8")
 
     write_route("/search/", render_search(data))
-    searchable_records = [{"title":p["title"],"path":p["path"],"text":clean_text(p.get("excerpt_html", "")) or clean_text(p.get("content_html", ""))} for p in pages + posts]
+    searchable_records = [{"title":p["title"],"path":p["path"],"text":clean_text(p.get("excerpt_html", "")) or clean_text(p.get("content_html", ""))} for p in pages + public_posts]
     (DOCS / "assets" / "search-index.json").write_text(json.dumps(searchable_records, ensure_ascii=False), encoding="utf-8")
 
-    routes = {p["path"] for p in pages + posts} | {"/"}
+    routes = {p["path"] for p in pages + public_posts} | {"/"}
     routes |= {"/page/2/", "/page/3/"} if page_count >= 3 else set()
     routes |= {"/category/" + c["slug"] + "/" for c in data["categories"]}
     routes |= {"/"+m[:4]+"/"+m[5:7]+"/" for m in by_month}
