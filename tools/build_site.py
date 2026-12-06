@@ -702,12 +702,13 @@ def post_rows(posts: list[dict], data: dict) -> str:
         except ValueError:
             date = date[:10]
         meta = " · ".join(x for x in [esc(post.get("author", "")), esc(date), category] if x)
+        listing_title = esc(post.get("listing_title") or post["title"])
         excerpt = listing_excerpt(post, data["media"])
         if index == 0 and image and post.get("slug") != "leasingruecklaeufer-gebrauchtes-e-bike-kaufen":
-            blocks.append(f'<article class="post-feature"><img src="{esc(image)}" alt="{esc((post.get("featured_image") or {}).get("alt", ""))}" loading="lazy"><div class="post-feature-copy"><div class="post-meta">{meta}</div><h2><a href="{site_url(post["path"])}">{esc(post["title"])}</a></h2><div class="post-excerpt">{excerpt}</div><a class="read-more" href="{site_url(post["path"])}">Weiterlesen</a></div></article>')
+            blocks.append(f'<article class="post-feature"><img src="{esc(image)}" alt="{esc((post.get("featured_image") or {}).get("alt", ""))}" loading="lazy"><div class="post-feature-copy"><div class="post-meta">{meta}</div><h2><a href="{site_url(post["path"])}">{listing_title}</a></h2><div class="post-excerpt">{excerpt}</div><a class="read-more" href="{site_url(post["path"])}">Weiterlesen</a></div></article>')
         else:
             img_html = f'<a href="{site_url(post["path"])}"><img src="{esc(image)}" alt="{esc((post.get("featured_image") or {}).get("alt", ""))}" loading="lazy"></a>' if image else ""
-            blocks.append(f'<article class="post-row">{img_html}<div><div class="post-meta">{meta}</div><h2><a href="{site_url(post["path"])}">{esc(post["title"])}</a></h2><div class="post-excerpt">{excerpt}</div><a class="read-more" href="{site_url(post["path"])}">Weiterlesen</a></div></article>')
+            blocks.append(f'<article class="post-row">{img_html}<div><div class="post-meta">{meta}</div><h2><a href="{site_url(post["path"])}">{listing_title}</a></h2><div class="post-excerpt">{excerpt}</div><a class="read-more" href="{site_url(post["path"])}">Weiterlesen</a></div></article>')
     return '<div class="post-list">' + "".join(blocks) + "</div>"
 
 
