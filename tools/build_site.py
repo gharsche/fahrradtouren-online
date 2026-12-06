@@ -428,6 +428,8 @@ def shell(
 
     if meta_override.get("title"):
         page_title = meta_override["title"]
+    elif record and record.get("seo_title"):
+        page_title = record["seo_title"]
     elif current_path == "/" or title == "Radfahren an der Bergstraße":
         page_title = "Radfahren an der Bergstraße – Touren, Gravel & Radsport"
     elif title.endswith("Radfahren an der Bergstraße"):
@@ -437,6 +439,8 @@ def shell(
 
     if meta_override.get("description"):
         page_description = meta_override["description"]
+    elif record and record.get("meta_description"):
+        page_description = record["meta_description"]
     elif record and record.get("excerpt_html"):
         page_description = clean_text(record["excerpt_html"])[:155]
     elif record and record.get("content_html"):
