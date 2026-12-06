@@ -14,6 +14,10 @@ Die Stadt Heppenheim führt die Meldung in ihrer Baustellenübersicht.[5] Ob die
 
 Hessen Mobil beschreibt das Vorhaben als straßenbegleitenden Radweg von der Guldenklinger Höhe bis zum Ortseingang von Wald-Erlenbach.[1] In der Landeskarte ist das Projekt mit 4,8 Kilometern als „Radweg in Planung“ vermerkt.[8] Der genaue Verlauf ist in den öffentlich zugänglichen Projektinformationen nicht dargestellt.
 
+![KI-generiertes Symbolbild: Radfahrer auf einer Landstraße zwischen Weinbergen und bewaldeten Hügeln; keine Darstellung der geplanten Trasse oder des aktuellen Straßenzustands.](/assets/wp-media/radweg-b460-beitragsbild-designer.webp)
+
+*KI-generiertes Symbolbild: Die Illustration zeigt weder die geplante Trasse noch den aktuellen Straßenzustand.*
+
 Die folgende Google-Maps-Ansicht dient nur der räumlichen Orientierung. Sie zeigt eine **aktuelle Fahrradroutenberechnung**, nicht die geplante Trasse.
 
 ![Aktuelle Google-Maps-Fahrradroute zwischen Kirschhausen und Wald-Erlenbach als räumliche Orientierung; sie zeigt nicht die geplante Trasse.](/assets/wp-media/radweg-b460-google-maps-routenbeispiel.png)
