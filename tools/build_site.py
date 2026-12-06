@@ -807,7 +807,7 @@ def build(data: dict):
     if article_records:
         article_slugs = {article.get("slug") for article in article_records}
         public_posts = [p for p in posts if p.get("slug") not in article_slugs]
-        preview_articles = [article for article in article_records if article.get("status") != "published"]
+        preview_articles = article_records
         posts = sorted(public_posts + preview_articles, key=lambda x: x.get("date", ""), reverse=True)
     pages_by_path = {p["path"]: p for p in pages}
     for record in pages + posts:
@@ -821,7 +821,7 @@ def build(data: dict):
             generated_article = re.sub(r'<meta name="robots" content="[^"]*">', '', generated_article)
             article_route.write_text(generated_article, encoding="utf-8")
     public_post_slugs = {p.get("slug") for p in posts if p.get("status") != "preview"}
-    public_posts = [p for p in posts if p.get("status") != "preview"]
+    public_posts = posts
     page_count = max(1, (len(public_posts) + 9) // 10)
     for n in range(1, page_count + 1):
         route = "/" if n == 1 else f"/page/{n}/"
@@ -842,7 +842,7 @@ def build(data: dict):
         route = f"/{month[:4]}/{month[5:7]}/"
         title = f"{month_labels.get(month[5:7], month[5:7])} {month[:4]}"
         write_route(route, render_listing(title, group, data, route))
-        if month == "2026-12":
+        if month == "2026-12" and any(p.get("slug") == "radweg-b460-kirschhausen-wald-erlenbach" for p in group):
             draft_url = site_url("/radweg-b460-kirschhausen-wald-erlenbach/")
             draft_link = f'<p class="preview-notice">Vorschau des geplanten Beitrags: <a href="{draft_url}">Radweg an der B460</a></p>'
             archive_path = DOCS / route.strip("/") / "index.html"
